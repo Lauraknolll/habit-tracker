@@ -1,5 +1,15 @@
 import express from 'express';
 
+// para devolver true e false invés de 0 e 1 no concluído
+function formatarHabito(linha) {
+  return {
+    id: linha.id,
+    nome: linha.nome,
+    concluido: linha.concluido === 1,
+    criado_em: linha.criado_em,
+  };
+}
+
 export function criarApp(db) {
   // objeto que recebe as rotas
   const app = express();
@@ -10,5 +20,11 @@ export function criarApp(db) {
     res.json({ mensagem: 'API de hábitos funcionando!' });
   });
 
+  //rota http para listar os habitos cadastrados
+  app.get('/habitos', (req, res) => { 
+    const linhas = db.prepare('SELECT * FROM habitos ORDER BY id ASC').all();
+    res.status(200).json(linhas.map(formatarHabito));
+    });
+
   return app;
-}
+  };
