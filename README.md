@@ -26,3 +26,36 @@ O servidor sobe em http://localhost:3000.
 cd backend
 npm test
 ```
+## API
+
+### GET /habitos
+Lista todos os hábitos cadastrados. 
+
+Resposta (200):
+
+​```json
+[
+  { "id": 1, "nome": "Beber água", "concluido": false, "criado_em": "2026-12-14 10:00:00" }
+]
+​```
+
+### POST /habitos
+Cria um novo hábito. 
+
+Corpo da requisição:
+
+​```json
+{ "nome": "Beber água" }
+​```
+
+Resposta (201):
+
+​```json
+{ "id": 1, "nome": "Beber água", "concluido": false, "criado_em": "2026-12-16 10:00:00" }
+​```
+
+Erro (400), quando o nome é vazio ou ausente:
+
+​```json
+{ "erro": "O nome do hábito é obrigatório." }
+​```
