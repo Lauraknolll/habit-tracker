@@ -35,3 +35,80 @@ describe('GET /habitos', () => {
         expect(res.body[1].concluido).toBe(true);
     });
 });
+
+// testa inserção do hábito
+describe('POST /habitos', () => {
+    let db;
+    let app;
+    
+    beforeEach(() => {
+        db = criarBanco(':memory:');
+        app = criarApp(db);
+    });
+
+    it('cria um habito com nome válido', async() => {
+        const res = await request(app)
+            .post('/habitos')
+            .send({ nome: 'Beber água'});
+
+        expect(res.status).toBe(201);
+        expect(res.body.nome).toBe('Beber água');
+        expect(res.body.concluido).toBe(false);
+        expect(res.body.criado_em).toBeTruthy();
+    });
+
+    it('salva o hábito no banco', async () => {
+        const res = await request(app)
+            .post('/habitos')
+            .send({ nome: 'Ler 10 páginas' });
+
+        const linhas = db.prepare('SELECT * FROM habitos').all();
+
+        expect(linhas).toHaveLength(1);
+        expect(linhas[0].nome).toBe('Ler 10 páginas');
+    });
+
+    it('remove espaços extras do nome', async() => {
+        const res = await request(app)
+            .post('/habitos')
+            .send({ nome: ' Beber água '});
+
+        expect(res.status).toBe(201);
+        expect(res.body.nome).toBe('Beber água');
+    });
+
+    it('insere um habito sem nome', async() => {
+        const res = await request(app)
+            .post('/habitos')
+            .send({ nome: ''});
+
+        expect(res.status).toBe(400);
+        expect(res.body.erro).toBeTruthy();
+    });
+
+    it('insere um habito só com espaços no nome', async() => {
+        const res = await request(app)
+            .post('/habitos')
+            .send({ nome: '    '});
+
+        expect(res.status).toBe(400);
+        expect(res.body.erro).toBeTruthy();
+    });
+
+    it('cria um hábito e não envia o nome', async() => {
+        const res = await request(app)
+            .post('/habitos')
+            .send({});
+
+        expect(res.status).toBe(400);
+        expect(res.body.erro).toBeTruthy();
+    });
+
+    it('não salva nada no banco quando há erro', async () => {
+        await request(app).post('/habitos').send({ nome: '' });
+
+        const linhas = db.prepare('SELECT * FROM habitos').all();
+
+        expect(linhas).toHaveLength(0);
+    });
+});
