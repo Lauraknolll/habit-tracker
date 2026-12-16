@@ -24,7 +24,21 @@ export function criarApp(db) {
   app.get('/habitos', (req, res) => { 
     const linhas = db.prepare('SELECT * FROM habitos ORDER BY id ASC').all();
     res.status(200).json(linhas.map(formatarHabito));
-    });
+  });
+
+  //rota http para criar um habito
+  app.post('/habitos', (req, res) => {
+    const nome = req.body?.nome?.trim();
+
+    if(!nome) {
+      return res.status(400).json({ erro: 'O campo nome é obrigatório.'});
+    }
+
+    const info = db.prepare('INSERT INTO habitos (nome) VALUES (?)').run(nome);
+    const criado =db.prepare('SELECT * FROM habitos WHERE id = ?').get(info.lastInsertRowid);
+
+    return res.status(201).json(formatarHabito(criado));
+  });
 
   return app;
   };
