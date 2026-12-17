@@ -35,10 +35,36 @@ export function criarApp(db) {
     }
 
     const info = db.prepare('INSERT INTO habitos (nome) VALUES (?)').run(nome);
-    const criado =db.prepare('SELECT * FROM habitos WHERE id = ?').get(info.lastInsertRowid);
+    const criado = db.prepare('SELECT * FROM habitos WHERE id = ?').get(info.lastInsertRowid);
 
     return res.status(201).json(formatarHabito(criado));
   });
 
-  return app;
-  };
+  //rota http para editar um habito
+  app.put('/habitos/:id', (req, res) => {
+    const  id  = Number(req.params.id);
+
+    if(!Number.isInteger(id) || id <= 0){
+      return res.status(400).json({ erro: 'Id inválido'});
+    }
+
+    const nome_novo = req.body?.nome?.trim();
+
+    if(!nome_novo) {
+      return res.status(400).json({ erro: 'O campo nome é obrigatório.'});
+    }
+
+    const habito = db.prepare('SELECT * FROM habitos WHERE id = ?').get(id);
+    
+    if(!habito) {
+      return res.status(404).json({ erro: 'Hábito não encontrado'});
+    }
+
+    db.prepare('UPDATE habitos SET nome = ? WHERE id = ?').run(nome_novo, id);
+    const atualizado = db.prepare('SELECT * FROM habitos WHERE id = ?').get(id);
+  
+    res.status(200).json(formatarHabito(atualizado));
+  }); 
+
+return app;
+};
