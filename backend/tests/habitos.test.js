@@ -112,3 +112,80 @@ describe('POST /habitos', () => {
         expect(linhas).toHaveLength(0);
     });
 });
+
+// testa mudança de nome
+describe('PUT /habitos/:id', () =>  {
+    let db;
+    let app;
+    
+    beforeEach(() => {
+        db = criarBanco(':memory:');
+        app = criarApp(db);
+        db.prepare('INSERT INTO habitos (nome) VALUES (?)').run('Beber água');
+        db.prepare('INSERT INTO habitos (nome) VALUES (?)').run('Meditar');
+    });
+
+    it('atualiza para um nome válido', async() => {
+        const res = await request(app)
+            .put('/habitos/1')
+            .send({ nome: 'Ler 10 páginas'});
+
+        expect(res.status).toBe(200);
+        expect(res.body.id).toBe(1);
+        expect(res.body.nome).toBe('Ler 10 páginas');
+    });
+
+    it('salva a alteração no banco', async () => {
+        await request(app)
+            .put('/habitos/1')
+            .send({ nome: 'Beber 2 litros' });
+
+        const linha = db.prepare('SELECT * FROM habitos WHERE id = 1').get();
+
+        expect(linha.nome).toBe('Beber 2 litros');
+    });
+
+    it('não altera os outros hábitos', async () => {
+        await request(app)
+            .put('/habitos/1')
+            .send({ nome: 'Beber 2 litros' });
+
+        const outro = db.prepare('SELECT * FROM habitos WHERE id = 2').get();
+
+        expect(outro.nome).toBe('Meditar');
+    });
+
+    it('não altera o campo concluido', async () => {
+        db.prepare('UPDATE habitos SET concluido = 1 WHERE id = 1').run();
+
+        const res = await request(app)
+            .put('/habitos/1')
+            .send({ nome: 'Beber 2 litros' });
+
+        expect(res.body.concluido).toBe(true);
+    });
+
+    it('não atualiza pra um nome vazio', async() => {
+        const res = await request(app)
+            .put('/habitos/1')
+            .send({ nome: ''});
+
+        expect(res.status).toBe(400);
+    });
+
+    it('não atualiza para id inválido', async() => {
+        const res = await request(app)
+            .put('/habitos/444')
+            .send({ nome: 'Ler 10 páginas'});
+
+        expect(res.status).toBe(404);
+    });
+
+    it('não atualiza para nome não enviado', async () => {
+        const res = await request(app)
+            .put('/habitos/1')
+            .send({});
+
+        expect(res.status).toBe(400);
+    });
+});
