@@ -189,3 +189,50 @@ describe('PUT /habitos/:id', () =>  {
         expect(res.status).toBe(400);
     });
 });
+
+// testa a deleção de um hábito
+describe('DELETE /habitos/:id', () => {
+    let db;
+    let app;
+    
+    beforeEach(() => {
+        db = criarBanco(':memory:');
+        app = criarApp(db);
+        db.prepare('INSERT INTO habitos (nome) VALUES (?)').run('Beber água');
+        db.prepare('INSERT INTO habitos (nome) VALUES (?)').run('Meditar');
+    });
+
+    it('deleta um habito com id válido', async() => {
+        const res = await request(app)
+            .delete('/habitos/1')
+
+        expect(res.status).toBe(204);
+    });
+
+    it('o habito não está mais no banco', async () => {
+        const res = await request(app)
+            .delete('/habitos/1')
+
+        const linhas = db.prepare('SELECT * FROM habitos').all();
+
+        expect(res.status).toBe(204);
+        expect(linhas).toHaveLength(1);
+        expect(linhas[0].id).toBe(2);
+        expect(linhas[0].nome).toBe('Meditar');
+    });
+
+    it('não exclui quando o id é inválido', async () => {
+        const res = await request(app)
+            .delete('/habitos/a')
+
+        expect(res.status).toBe(400);
+    });
+
+    it('não exclui quando o habito não existe', async () => {
+        const res = await request(app)
+            .delete('/habitos/999')
+
+        expect(res.status).toBe(404);
+    });
+
+});

@@ -66,5 +66,23 @@ export function criarApp(db) {
     res.status(200).json(formatarHabito(atualizado));
   }); 
 
+  app.delete('/habitos/:id', (req, res) => {
+    const  id  = Number(req.params.id);
+
+    if(!Number.isInteger(id) || id <= 0){
+      return res.status(400).json({ erro: 'Id inválido'});
+    }
+
+    const habito = db.prepare('SELECT * FROM habitos WHERE id = ?').get(id);
+    
+    if(!habito) {
+      return res.status(404).json({ erro: 'Hábito não encontrado'});
+    }
+
+    db.prepare('DELETE FROM habitos WHERE id = ?').run(id);
+
+    res.status(204).send();
+  });
+
 return app;
 };
